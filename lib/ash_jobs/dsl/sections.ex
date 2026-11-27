@@ -70,6 +70,17 @@ defmodule AshJobs.Dsl.Sections do
           - Wrapper actions for parallel_steps (e.g., :payment_process)
           """
         ],
+        job_options: [
+          type: {:behaviour, AshJobs.JobOptions},
+          required: false,
+          doc: """
+          A module implementing `AshJobs.JobOptions`, asked for the Oban options of each
+          row's job when a trigger is enqueued and the caller gave none. The triggers
+          generated for this resource then have no scheduler of their own: AshOban's
+          generated scheduler cannot ask a record. Declare a scheduled action that runs
+          `AshJobs.Rescan` in their place.
+          """
+        ],
         read_action: [
           type: :atom,
           required: false,

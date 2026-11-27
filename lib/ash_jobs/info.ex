@@ -52,6 +52,21 @@ defmodule AshJobs.Info do
   end
 
   @doc """
+  The read action the workflow names for scans across tenants, or nil where it names none.
+  """
+  @spec read_action(Ash.Resource.t()) :: atom() | nil
+  def read_action(resource),
+    do: Spark.Dsl.Extension.get_opt(resource, [:workflow], :read_action)
+
+  @doc """
+  The module that decides a row's job options (`AshJobs.JobOptions`), or nil
+  where the workflow selects none.
+  """
+  @spec job_options(Ash.Resource.t()) :: module() | nil
+  def job_options(resource),
+    do: Spark.Dsl.Extension.get_opt(resource, [:workflow], :job_options)
+
+  @doc """
   Returns all workflow entities for a resource (both steps and parallel_steps).
 
   ## Examples

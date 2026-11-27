@@ -77,6 +77,8 @@ defmodule AshJobs do
       # Verify workflow structure and inject missing changes with warnings
       AshJobs.Verifiers.ValidateWorkflow,
       # Verify parallel_step configuration
-      AshJobs.Verifiers.VerifyParallelSteps
+      AshJobs.Verifiers.VerifyParallelSteps,
+      # A workflow that decides its rows' job options declares the fallback scan
+      AshJobs.Verifiers.VerifyJobOptionsRescan
     ]
 end

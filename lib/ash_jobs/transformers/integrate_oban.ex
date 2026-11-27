@@ -108,6 +108,12 @@ defmodule AshJobs.Transformers.IntegrateOban do
   end
 
   defp generate_oban_triggers(dsl_state, workflow_steps) do
+    # A resource that decides its rows' job options has no scheduler on the
+    # triggers generated for it: AshOban's scheduler enqueues with the trigger's
+    # static options and cannot ask the record. The resource's own scheduled
+    # action, running AshJobs.Rescan, is the fallback.
+    scheduled? = is_nil(Spark.Dsl.Transformer.get_option(dsl_state, [:workflow], :job_options))
+
     # Get state_attribute from workflow section (defaults to :state)
     state_attr =
       Spark.Dsl.Transformer.get_option(dsl_state, [:workflow], :state_attribute) || :state
@@ -153,7 +159,15 @@ defmodule AshJobs.Transformers.IntegrateOban do
       |> Enum.uniq_by(& &1.name)
       |> Enum.reject(fn step -> MapSet.member?(existing_names, step.name) end)
       |> Enum.map(
-        &build_trigger(&1, state_attr, resource_module, workflow_steps, read_action, needs_gate)
+        &build_trigger(
+          &1,
+          state_attr,
+          resource_module,
+          workflow_steps,
+          read_action,
+          needs_gate,
+          scheduled?
+        )
       )
 
     # Generate triggers for wrapper actions from parallel_steps
@@ -375,7 +389,15 @@ defmodule AshJobs.Transformers.IntegrateOban do
     trigger
   end
 
-  defp build_trigger(step, state_attr, resource_module, workflow_steps, read_action, needs_gate) do
+  defp build_trigger(
+         step,
+         state_attr,
+         resource_module,
+         workflow_steps,
+         read_action,
+         needs_gate,
+         scheduled?
+       ) do
     # Build where expression: state_attr == step_state
     # Use step.from (if set) as the state to match, otherwise step.name
     # If step has a custom where, combine with state filter using `and`
@@ -407,6 +429,11 @@ defmodule AshJobs.Transformers.IntegrateOban do
     ]
 
     # Add optional fields only if they're not nil
+    opts =
+      if scheduled?,
+        do: opts,
+        else: Keyword.put(opts, :scheduler_cron, false)
+
     opts =
       if step.on_error do
         # Look up the action name for the error handler step

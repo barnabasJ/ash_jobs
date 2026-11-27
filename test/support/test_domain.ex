@@ -25,5 +25,7 @@ defmodule AshJobs.TestDomain do
     resource AshJobs.TestResources.WhereGatedJob
     resource AshJobs.TestResources.WhereGatedNeed
     resource AshJobs.TestResources.PolicyGatedJob
+    resource AshJobs.TestResources.JobOptionsJob
+    resource AshJobs.TestResources.CustomStateOptionsJob
   end
 end

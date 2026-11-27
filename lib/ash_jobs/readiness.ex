@@ -37,21 +37,49 @@ defmodule AshJobs.Readiness do
   predicate is false (a parent-state gate, a custom ready flag) is not
   enqueued at all instead of being enqueued only to be cancelled by the
   worker's `where` re-read.
+
+  `opts` are passed through to `AshOban.run_trigger/3`, so a caller may set the
+  job's own Oban options: its priority, for one. Readiness itself is never
+  among them: whether the trigger runs at all is decided here, as before, and
+  a caller cannot opt its way past it.
+
+  Where the caller gives none, the record decides: the workflow's
+  `job_options` module (`AshJobs.JobOptions`) is asked for the job's options,
+  so that a job carries them whichever route enqueued it. A workflow that
+  selects none gives Oban its defaults, as before.
+
+  ## Options
+
+  See `AshOban.run_trigger/3`.
   """
-  @spec run_trigger_if_ready(record :: Ash.Resource.record(), trigger_name :: atom()) ::
+  @spec run_trigger_if_ready(
+          record :: Ash.Resource.record(),
+          trigger_name :: atom(),
+          opts :: keyword()
+        ) ::
           trigger_result()
-  def run_trigger_if_ready(record, trigger_name) do
+  def run_trigger_if_ready(record, trigger_name, opts \\ []) do
     cond do
       terminal_state?(record) ->
         :terminal
 
       ready?(record) and where_applies?(record, trigger_name) ->
-        AshOban.run_trigger(record, trigger_name)
+        AshOban.run_trigger(record, trigger_name, job_options(record, opts))
 
       true ->
         :not_ready
     end
   end
+
+  # The caller's options as given; the record's own where the caller gave none.
+  defp job_options(record, []) do
+    case AshJobs.Info.job_options(record.__struct__) do
+      nil -> []
+      options -> options.job_options(record)
+    end
+  end
+
+  defp job_options(_record, opts), do: opts
 
   # Evaluates the trigger's `where` against the record with a bounded
   # single-row read (`exists?`), so the direct path consults the same

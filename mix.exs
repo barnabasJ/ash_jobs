@@ -49,6 +49,7 @@ defmodule AshJobs.MixProject do
       {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},
       {:sourceror, "~> 1.7", only: [:dev, :test]},
       {:mimic, "~> 1.11", only: :test},
+      {:simple_sat, "~> 0.1", only: :test},
       {:stream_data, "~> 1.2"},
 
       # Documentation conformance — story<->test traceability gate (shared
@@ -64,6 +65,7 @@ defmodule AshJobs.MixProject do
 
   defp aliases do
     [
+      credo: "credo --config-file .credo.exs",
       # Test database setup and management
       "test.setup": [
         "ecto.create -r AshJobs.TestRepo",

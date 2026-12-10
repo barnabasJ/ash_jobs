@@ -18,6 +18,9 @@ defmodule AshJobs.Rescan do
   It runs as the scheduled action's Oban worker hands it to run: with the actor,
   the tenant, the authorization and the domain of the context Ash built for it.
   It reads rows by the workflow's own state field, whichever it is named.
+  A step matches `from || name`; dispatch and result keys retain its declared name.
+
+  Architecture: [fallback recovery](../../documentation/architecture/rescan.md).
   """
 
   use Ash.Resource.Actions.Implementation
@@ -28,25 +31,27 @@ defmodule AshJobs.Rescan do
   @page_size 500
 
   @impl Ash.Resource.Actions.Implementation
-  @spec run(Ash.ActionInput.t(), keyword(), Context.t()) ::
+  @spec run(input :: Ash.ActionInput.t(), opts :: keyword(), context :: Context.t()) ::
           {:ok, map()} | {:error, term()}
   def run(input, _opts, context) do
     resource = input.resource
 
-    {:ok, Map.new(states(resource), fn state -> {state, rescan(resource, state, context)} end)}
+    {:ok, Map.new(steps(resource), fn step -> {step.name, rescan(resource, step, context)} end)}
   end
 
-  # The states AshJobs generates a trigger for: the regular steps that are
-  # scheduled and are not error handlers.
-  defp states(resource) do
+  # The regular steps with generated triggers, retaining both matching state
+  # and trigger identity. Manual steps and error handlers are excluded.
+  defp steps(resource) do
     resource
     |> AshJobs.Info.regular_steps()
-    |> Enum.reject(&(&1.trigger == false))
-    |> Enum.reject(&(is_nil(&1.on_success) and not is_nil(&1.on_complete)))
-    |> Enum.map(& &1.name)
+    |> Enum.reject(fn step ->
+      step.trigger == false or (is_nil(step.on_success) and not is_nil(step.on_complete))
+    end)
   end
 
-  defp rescan(resource, state, context) do
+  defp rescan(resource, step, context) do
+    state = step.from || step.name
+
     query =
       resource
       |> Ash.Query.for_read(read_action(resource), %{},
@@ -64,9 +69,9 @@ defmodule AshJobs.Rescan do
       # In the order of the primary keys, so that the jobs of one pass reach Oban in
       # an order a rerun of the pass repeats.
       |> Ash.Query.sort(Ash.Resource.Info.primary_key(resource))
-      |> candidates(AshOban.Info.oban_trigger(resource, state))
+      |> candidates(AshOban.Info.oban_trigger(resource, step.name))
 
-    answers = Enum.map(rows(resource, query), &wake/1)
+    answers = Enum.map(rows(resource, query), &wake(&1, step.name))
 
     %{
       visited: length(answers),
@@ -100,10 +105,8 @@ defmodule AshJobs.Rescan do
 
   # One row's outcome, its own: a row that cannot be woken is counted and the
   # pass goes on.
-  defp wake(row) do
-    state = Map.get(row, AshJobs.Info.state_attribute(row.__struct__))
-
-    case Readiness.run_trigger_if_ready(row, state) do
+  defp wake(row, trigger_name) do
+    case Readiness.run_trigger_if_ready(row, trigger_name) do
       %Oban.Job{} -> :enqueued
       result when result in [:not_ready, :terminal] -> :kept
       {:error, _reason} -> :failed

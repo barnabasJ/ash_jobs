@@ -5,6 +5,7 @@ defmodule AshJobs.ExtensionTest do
 
   describe "AshJobs extension" do
     test "is a Spark DSL extension" do
+      Code.ensure_loaded!(AshJobs)
       assert function_exported?(AshJobs, :sections, 0)
     end
 

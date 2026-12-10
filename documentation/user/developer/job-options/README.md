@@ -20,3 +20,6 @@ wakes each row through the same readiness path.
 | US-JO-02 | The fallback, run by its Oban worker, reaches a row on a resource whose state field is not `state` | [US-JO-02](./US-JO-02-the-scheduled-action-as-its-worker-runs-it.md)      |
 | US-JO-03 | A workflow that decides its rows' job options cannot leave the fallback out                        | [US-JO-03](./US-JO-03-the-fallback-cannot-be-left-out.md)                 |
 | US-JO-04 | The scan's candidates are chosen by the trigger's own `where`, so a row it excludes costs no read  | [US-JO-04](./US-JO-04-the-scans-candidates-are-the-triggers-own-where.md) |
+| US-JO-05 | A named trigger recovers from its matching state with its scoped read and row options | [US-JO-05](./US-JO-05-from-state-rescan.md) |
+
+Architecture and the public call chain: [fallback recovery](../../../architecture/rescan.md).

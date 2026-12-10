@@ -18,7 +18,7 @@ Checked AshJobs' step DSL, `IntegrateOban` matcher construction and Readiness; A
 
 ## Review and verification outcome
 
-Author verification passed on Elixir 1.20.1 / OTP 29: forced warnings-as-errors compilation, five focused tests, the complete suite (280 passing, three excluded) and formatting. The story-owned regression failed first on the unchanged implementation. A deterministic module-load guard fixes an existing introspection-test precondition.
+Author verification passed on Elixir 1.20.1 / OTP 29: forced warnings-as-errors compilation, five focused tests, the complete suite (280 passing, three excluded) and formatting. That full run precedes a final test-only switch to `async: true`; its targeted final-head test also passes. The story-owned regression failed first on the unchanged implementation. A deterministic module-load guard fixes an existing introspection-test precondition. The new regression uses an isolated SQL sandbox owner and Oban's process-local manual mode, so it requires no singleton and runs asynchronously.
 
 Valid default Credo 1.7.14 analysis uses installed Elixir 1.18.4 / OTP 27 because its tokenizer crashes on Elixir 1.20 sigils. Whole-package analysis remains nonzero: 158 findings versus 159 on the exact starting pin, with no new findings or findings in changed files. No check was disabled. The exact starting pin also reproduces an unrelated Elixir 1.18 DagRun compilation failure. These limits are retained rather than claimed green.
 

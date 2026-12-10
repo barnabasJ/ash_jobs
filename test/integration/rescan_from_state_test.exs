@@ -1,6 +1,6 @@
 defmodule AshJobs.Integration.RescanFromStateTest do
   @moduledoc "US-JO-05 — the rescan matches from-state and wakes each declared trigger."
-  use AshJobs.DataCase, async: false
+  use AshJobs.DataCase, async: true
 
   alias AshJobs.Readiness
   alias AshJobs.TestResources.FromStateOptionsJob

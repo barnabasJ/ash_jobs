@@ -60,6 +60,8 @@ defmodule AshJobs.Transformers.IntegrateOban do
 
   use Spark.Dsl.Transformer
 
+  alias Spark.Dsl.Transformer
+
   import Ash.Expr, only: [expr: 1, ref: 1]
 
   # Run after our own transformers but before all AshOban and AshStateMachine transformers
@@ -112,7 +114,7 @@ defmodule AshJobs.Transformers.IntegrateOban do
     # triggers generated for it: AshOban's scheduler enqueues with the trigger's
     # static options and cannot ask the record. The resource's own scheduled
     # action, running AshJobs.Rescan, is the fallback.
-    scheduled? = is_nil(Spark.Dsl.Transformer.get_option(dsl_state, [:workflow], :job_options))
+    scheduled? = is_nil(Transformer.get_option(dsl_state, [:workflow], :job_options))
 
     # Get state_attribute from workflow section (defaults to :state)
     state_attr =

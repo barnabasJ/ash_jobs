@@ -6,11 +6,14 @@ defmodule AshJobs.Verifiers.VerifyJobOptionsRescan do
   # ready rows without one.
   use Spark.Dsl.Verifier
 
+  alias Spark.Dsl.Extension
+  alias Spark.Dsl.Transformer
+
   @impl Spark.Dsl.Verifier
   @spec verify(Spark.Dsl.t()) :: :ok
   def verify(dsl_state) do
     if job_options?(dsl_state) and not rescans?(dsl_state) do
-      module = Spark.Dsl.Transformer.get_persisted(dsl_state, :module)
+      module = Transformer.get_persisted(dsl_state, :module)
 
       raise Spark.Error.DslError,
         module: module,
@@ -39,11 +42,11 @@ defmodule AshJobs.Verifiers.VerifyJobOptionsRescan do
   end
 
   defp job_options?(dsl_state) do
-    not is_nil(Spark.Dsl.Transformer.get_option(dsl_state, [:workflow], :job_options))
+    not is_nil(Transformer.get_option(dsl_state, [:workflow], :job_options))
   end
 
   defp rescans?(dsl_state) do
-    actions = List.wrap(Spark.Dsl.Extension.get_entities(dsl_state, [:actions]))
+    actions = List.wrap(Extension.get_entities(dsl_state, [:actions]))
 
     scheduled(dsl_state)
     |> Enum.any?(fn schedule ->
@@ -63,7 +66,7 @@ defmodule AshJobs.Verifiers.VerifyJobOptionsRescan do
   defp runs_rescan?(_other), do: false
 
   defp scheduled(dsl_state),
-    do: Spark.Dsl.Extension.get_entities(dsl_state, [:oban, :scheduled_actions]) || []
+    do: Extension.get_entities(dsl_state, [:oban, :scheduled_actions]) || []
 
   defp schedules(dsl_state) do
     scheduled(dsl_state)

@@ -7,6 +7,8 @@ defmodule AshJobs.Info do
 
   use Spark.InfoGenerator, extension: AshJobs, sections: [:workflow]
 
+  alias Spark.Dsl.Extension
+
   @doc """
   Returns the workflow configuration for a resource.
 
@@ -56,7 +58,7 @@ defmodule AshJobs.Info do
   """
   @spec read_action(Ash.Resource.t()) :: atom() | nil
   def read_action(resource),
-    do: Spark.Dsl.Extension.get_opt(resource, [:workflow], :read_action)
+    do: Extension.get_opt(resource, [:workflow], :read_action)
 
   @doc """
   The module that decides a row's job options (`AshJobs.JobOptions`), or nil
@@ -64,7 +66,7 @@ defmodule AshJobs.Info do
   """
   @spec job_options(Ash.Resource.t()) :: module() | nil
   def job_options(resource),
-    do: Spark.Dsl.Extension.get_opt(resource, [:workflow], :job_options)
+    do: Extension.get_opt(resource, [:workflow], :job_options)
 
   @doc """
   Returns all workflow entities for a resource (both steps and parallel_steps).
